@@ -6,6 +6,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // Set VITE_BASE (e.g. /KMEP/) when deploying under a sub-path such as GitHub Pages.
+    base: process.env.VITE_BASE ?? '/',
     plugins: [
       react(),
       tailwindcss(),
