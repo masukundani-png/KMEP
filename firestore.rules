@@ -147,6 +147,17 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidLabel(labels, i) {
+      return labels.size() <= i || (labels[i] is string && labels[i].size() >= 1 && labels[i].size() <= 32);
+    }
+
+    // Rules have no loops, so every possible slot (max 6) is checked explicitly.
+    function isValidLabels(labels) {
+      return labels is list && labels.size() <= 6
+        && isValidLabel(labels, 0) && isValidLabel(labels, 1) && isValidLabel(labels, 2)
+        && isValidLabel(labels, 3) && isValidLabel(labels, 4) && isValidLabel(labels, 5);
+    }
+
     function isValidTask(data, projectId) {
       return data.keys().hasAll(['projectId', 'issueKey', 'title', 'status', 'priority', 'points', 'labels', 'order', 'createdBy', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['projectId', 'issueKey', 'title', 'description', 'status', 'priority', 'assigneeId', 'assigneeName', 'sprintId', 'points', 'startDate', 'dueDate', 'labels', 'order', 'createdBy', 'createdAt', 'updatedAt'])
@@ -163,8 +174,7 @@ service cloud.firestore {
         && data.points is int && data.points >= 0 && data.points <= 100
         && isOptionalString(data, 'startDate', 20)
         && isOptionalString(data, 'dueDate', 20)
-        && data.labels is list && data.labels.size() <= 6
-        && (data.labels.size() == 0 || (data.labels[0] is string && data.labels[0].size() <= 32))
+        && isValidLabels(data.labels)
         && (data.order is int || data.order is float)
         && isValidId(data.createdBy)
         && data.createdAt is timestamp
@@ -455,7 +465,7 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && (
             // Tier 1: Project Admin or Task Creator can modify all mutable task fields
-            ((isProjectAdmin(projectId) || existing().createdBy == request.auth.uid)
+            ((isProjectAdmin(projectId) || (isProjectContributor(projectId) && existing().createdBy == request.auth.uid))
               && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'status', 'priority', 'assigneeId', 'assigneeName', 'sprintId', 'points', 'startDate', 'dueDate', 'labels', 'order', 'updatedAt']))
             ||
             // Tier 2: Other Project Contributors can update workflow/scheduling fields
@@ -466,7 +476,7 @@ service cloud.firestore {
         allow delete: if isVerifiedSignedIn()
           && isValidId(projectId)
           && isValidId(taskId)
-          && (isProjectAdmin(projectId) || existing().createdBy == request.auth.uid);
+          && (isProjectAdmin(projectId) || (isProjectContributor(projectId) && existing().createdBy == request.auth.uid));
 
         // Task Subtasks
         match /subtasks/{subtaskId} {
@@ -525,7 +535,7 @@ service cloud.firestore {
             && isValidId(projectId)
             && isValidId(taskId)
             && isValidId(commentId)
-            && (existing().authorId == request.auth.uid || isProjectAdmin(projectId));
+            && (isProjectAdmin(projectId) || (isProjectMember(projectId) && existing().authorId == request.auth.uid));
         }
       }
     }
