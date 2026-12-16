@@ -1,0 +1,6 @@
+{
+  "name": "Cadence",
+  "description": "Collaborative project management workspace with Kanban boards, sortable task lists, interactive timelines, sprint planning, and team analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
