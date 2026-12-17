@@ -5,6 +5,7 @@ interface SignInPageProps {
   onSignIn: (email: string, password: string) => void;
   onSignUp: (displayName: string, email: string, password: string) => void;
   onResetPassword: (email: string) => void;
+  onTryDemo: () => void;
   onBack: () => void;
   signingIn: boolean;
   authError: string | null;
@@ -20,6 +21,7 @@ export function SignInPage({
   onSignIn,
   onSignUp,
   onResetPassword,
+  onTryDemo,
   onBack,
   signingIn,
   authError,
@@ -95,6 +97,9 @@ export function SignInPage({
           )}
           <button type="button" onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')} className="text-slate-500 dark:text-slate-400 underline cursor-pointer">
             {mode === 'signin' ? 'Need an account? Create one' : 'Already have an account? Sign in'}
+          </button>
+          <button type="button" onClick={onTryDemo} className="text-slate-500 dark:text-slate-400 underline cursor-pointer">
+            Try the demo (no sign-in)
           </button>
           <button type="button" onClick={onBack} className="text-slate-400 dark:text-slate-500 hover:underline cursor-pointer">
             ← Back to home

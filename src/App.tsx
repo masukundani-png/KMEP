@@ -27,6 +27,8 @@ import {
   signOutUser,
   signUpWithEmail,
 } from './lib/firebase';
+import { demoUser, DEMO_UID, isDemo, setDemo } from './services/demoMode';
+import { resetDemoData } from './services/demoService';
 import {
   createProject,
   createSampleWorkspace,
@@ -93,6 +95,7 @@ function WorkspaceApp() {
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
+      if (isDemo()) return; // demo session is independent of Firebase auth
       setUser(nextUser);
       setAuthReady(true);
       // Security rules require a verified email, so don't write until verified.
@@ -293,6 +296,37 @@ function WorkspaceApp() {
     }
   };
 
+  const handleTryDemo = async () => {
+    resetDemoData();
+    setDemo(true);
+    setProjectRefs([]);
+    setRefsLoaded(false);
+    setActiveProjectId(null);
+    setUser(demoUser);
+    setAuthReady(true);
+    try {
+      const projId = await createSampleWorkspace(DEMO_UID, demoUser.displayName ?? 'Demo User', undefined);
+      setActiveProjectId(projId);
+      setGlobalMode('project');
+      setProjectView('board');
+    } catch (err) {
+      console.error('Demo seed error:', err);
+    }
+  };
+
+  const handleSignOut = async () => {
+    if (isDemo()) {
+      setDemo(false);
+      resetDemoData();
+      setProjectRefs([]);
+      setRefsLoaded(false);
+      setActiveProjectId(null);
+      setUser(null);
+      return;
+    }
+    await signOutUser();
+  };
+
   const handleCreateSample = async () => {
     if (!user) return;
     setCreatingSample(true);
@@ -324,6 +358,7 @@ function WorkspaceApp() {
         onSignIn={handleEmailSignIn}
         onSignUp={handleEmailSignUp}
         onResetPassword={handleResetPassword}
+        onTryDemo={handleTryDemo}
         signingIn={signingIn}
         authError={authError}
         authNotice={authNotice}
@@ -414,7 +449,7 @@ function WorkspaceApp() {
         }}
         onOpenNewProject={() => setNewProjectModalOpen(true)}
         onOpenJoinInvite={() => setJoinInviteModalOpen(true)}
-        onSignOut={signOutUser}
+        onSignOut={handleSignOut}
         darkMode={darkMode}
         onToggleDark={() => setDarkMode((d) => !d)}
         mobileOpen={mobileSidebarOpen}
@@ -422,6 +457,14 @@ function WorkspaceApp() {
       />
 
       <div className="flex-1 min-w-0 flex flex-col bg-architectural-grid">
+        {isDemo() && (
+          <div className="bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 text-xs px-4 py-1.5 flex items-center justify-between gap-3 border-b border-amber-300/60 dark:border-amber-800/60">
+            <span>Demo mode: sample data stored only in this browser tab. Changes are lost on refresh.</span>
+            <button type="button" onClick={handleSignOut} className="font-semibold underline cursor-pointer whitespace-nowrap">
+              Exit demo
+            </button>
+          </div>
+        )}
         {/* Top Header */}
         <header className="sticky top-0 z-20 bg-white/85 dark:bg-[#080B12]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">

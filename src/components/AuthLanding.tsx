@@ -7,6 +7,7 @@ interface AuthLandingProps {
   onSignIn: (email: string, password: string) => void;
   onSignUp: (displayName: string, email: string, password: string) => void;
   onResetPassword: (email: string) => void;
+  onTryDemo: () => void;
   signingIn: boolean;
   authError: string | null;
   authNotice: string | null;
@@ -18,6 +19,7 @@ export function AuthLanding({
   onSignIn,
   onSignUp,
   onResetPassword,
+  onTryDemo,
   authNotice,
   signingIn,
   authError,
@@ -33,6 +35,7 @@ export function AuthLanding({
         onSignIn={onSignIn}
         onSignUp={onSignUp}
         onResetPassword={onResetPassword}
+        onTryDemo={onTryDemo}
         onBack={() => setView('landing')}
         signingIn={signingIn}
         authError={authError}
@@ -118,6 +121,15 @@ export function AuthLanding({
                   className="px-6 py-3 rounded-md border border-slate-300 dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Create account
+                </button>
+              </div>
+              <div>
+                <button
+                  type="button"
+                  onClick={onTryDemo}
+                  className="text-sm text-sky-600 dark:text-sky-400 underline underline-offset-4 hover:text-sky-700 dark:hover:text-sky-300 cursor-pointer"
+                >
+                  Try the demo (no sign-in required)
                 </button>
               </div>
             </div>
