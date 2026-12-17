@@ -150,32 +150,32 @@ export function AuthLanding({
 
         {/* Capability Grid */}
         <section
-          id="workflows"
+          id="features"
           className="border-t border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-[#080B12]/90 backdrop-blur-sm"
         >
           <div className="max-w-6xl mx-auto px-6 py-16 grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
-            <div id="planning" className="space-y-2.5">
+            <div id="workflows" className="space-y-2.5 scroll-mt-24 p-4 -m-4 rounded-lg transition-shadow target:bg-sky-500/5 target:ring-2 target:ring-sky-500/50">
               <Kanban className="w-5 h-5 text-sky-600 dark:text-sky-400" />
               <h2 className="text-base font-semibold font-display">Kanban & List Views</h2>
               <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                 Move tasks across workflow stages or switch to a sortable high-density grid with bulk status updates and CSV export.
               </p>
             </div>
-            <div className="space-y-2.5">
+            <div id="planning" className="space-y-2.5 scroll-mt-24 p-4 -m-4 rounded-lg transition-shadow target:bg-sky-500/5 target:ring-2 target:ring-sky-500/50">
               <CalendarRange className="w-5 h-5 text-sky-600 dark:text-sky-400" />
               <h2 className="text-base font-semibold font-display">Interactive Timeline</h2>
               <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                 Map sprint horizons and task start-to-due spans across multi-week windows to resolve scheduling bottlenecks early.
               </p>
             </div>
-            <div id="collaboration" className="space-y-2.5">
+            <div id="collaboration" className="space-y-2.5 scroll-mt-24 p-4 -m-4 rounded-lg transition-shadow target:bg-sky-500/5 target:ring-2 target:ring-sky-500/50">
               <Layers className="w-5 h-5 text-sky-600 dark:text-sky-400" />
               <h2 className="text-base font-semibold font-display">Sprints & Subtasks</h2>
               <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                 Organize backlog items into active cycles, track story points, check off subtasks, and collaborate in task threads.
               </p>
             </div>
-            <div id="analytics" className="space-y-2.5">
+            <div id="analytics" className="space-y-2.5 scroll-mt-24 p-4 -m-4 rounded-lg transition-shadow target:bg-sky-500/5 target:ring-2 target:ring-sky-500/50">
               <BarChart3 className="w-5 h-5 text-sky-600 dark:text-sky-400" />
               <h2 className="text-base font-semibold font-display">Team Workload & Roles</h2>
               <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
