@@ -368,6 +368,32 @@ function WorkspaceApp() {
           </div>
         </header>
 
+        {/* Project view tabs (all views, always visible inside a project) */}
+        {globalMode === 'project' && activeProject && (
+          <nav
+            aria-label="Project views"
+            role="tablist"
+            className="bg-white/80 dark:bg-[#080B12]/75 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 sm:px-6 flex items-center gap-1 overflow-x-auto"
+          >
+            {(['board', 'list', 'timeline', 'sprints', 'analytics', 'settings'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                role="tab"
+                aria-selected={projectView === v}
+                onClick={() => setProjectView(v)}
+                className={`px-3 py-2.5 text-xs font-medium border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap ${
+                  projectView === v
+                    ? 'border-sky-500 text-sky-700 dark:text-sky-300'
+                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {viewLabelMap[v]}
+              </button>
+            ))}
+          </nav>
+        )}
+
         {/* Workspace Filter Toolbar */}
         {showFilterToolbar && (
           <div className="bg-white/80 dark:bg-[#080B12]/75 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
@@ -441,24 +467,6 @@ function WorkspaceApp() {
                   <span>Reset</span>
                 </button>
               )}
-            </div>
-
-            {/* Segmented View Switcher */}
-            <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#05070C] border border-slate-200/70 dark:border-slate-800 rounded-md shrink-0">
-              {(['board', 'list', 'timeline'] as const).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => setProjectView(v)}
-                  className={`px-3 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
-                    projectView === v
-                      ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-sky-300 shadow-sm'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  {viewLabelMap[v]}
-                </button>
-              ))}
             </div>
           </div>
         )}
