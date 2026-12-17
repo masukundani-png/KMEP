@@ -18,7 +18,15 @@ import { Sidebar } from './components/Sidebar';
 import { SprintsView } from './components/SprintsView';
 import { TaskDetailDrawer } from './components/TaskDetailDrawer';
 import { TimelineView } from './components/TimelineView';
-import { auth, signInWithGoogle, signOutUser } from './lib/firebase';
+import {
+  auth,
+  describeAuthError,
+  resendVerificationEmail,
+  resetPassword,
+  signInWithEmail,
+  signOutUser,
+  signUpWithEmail,
+} from './lib/firebase';
 import {
   createProject,
   createSampleWorkspace,
@@ -56,6 +64,8 @@ function WorkspaceApp() {
   const [user, setUser] = useState<User | null>(null);
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [verifyBusy, setVerifyBusy] = useState(false);
 
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
@@ -85,7 +95,8 @@ function WorkspaceApp() {
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
       setAuthReady(true);
-      if (nextUser) {
+      // Security rules require a verified email, so don't write until verified.
+      if (nextUser && nextUser.emailVerified) {
         try {
           await syncUserAccount(nextUser);
         } catch (err) {
@@ -216,15 +227,69 @@ function WorkspaceApp() {
     searchQuery.trim() || sprintFilter !== 'all' || priorityFilter !== 'all' || assigneeFilter !== 'all',
   );
 
-  const handleGoogleSignIn = async () => {
+  const runAuth = async (fn: () => Promise<void>) => {
     setAuthError(null);
+    setAuthNotice(null);
     setSigningIn(true);
     try {
-      await signInWithGoogle();
+      await fn();
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Unable to sign in with Google.');
+      setAuthError(describeAuthError(err));
     } finally {
       setSigningIn(false);
+    }
+  };
+
+  const handleEmailSignIn = (email: string, password: string) =>
+    runAuth(async () => {
+      await signInWithEmail(email, password);
+    });
+
+  const handleEmailSignUp = (name: string, email: string, password: string) =>
+    runAuth(async () => {
+      await signUpWithEmail(name, email, password);
+    });
+
+  const handleResetPassword = (email: string) =>
+    runAuth(async () => {
+      if (!email.trim()) throw new Error('Enter your email above first.');
+      await resetPassword(email);
+      setAuthNotice('Password reset email sent. Check your inbox.');
+    });
+
+  const handleResendVerification = async () => {
+    setVerifyBusy(true);
+    setAuthNotice(null);
+    setAuthError(null);
+    try {
+      await resendVerificationEmail();
+      setAuthNotice('Verification email sent.');
+    } catch (err) {
+      setAuthError(describeAuthError(err));
+    } finally {
+      setVerifyBusy(false);
+    }
+  };
+
+  const handleCheckVerified = async () => {
+    setVerifyBusy(true);
+    setAuthError(null);
+    setAuthNotice(null);
+    try {
+      await auth.currentUser?.reload();
+      await auth.currentUser?.getIdToken(true);
+      const fresh = auth.currentUser;
+      if (fresh?.emailVerified) {
+        setUser(null);
+        setUser(fresh);
+        await syncUserAccount(fresh);
+      } else {
+        setAuthNotice('Not verified yet. Open the link in the email, then try again.');
+      }
+    } catch (err) {
+      setAuthError(describeAuthError(err));
+    } finally {
+      setVerifyBusy(false);
     }
   };
 
@@ -256,12 +321,56 @@ function WorkspaceApp() {
   if (!user) {
     return (
       <AuthLanding
-        onSignIn={handleGoogleSignIn}
+        onSignIn={handleEmailSignIn}
+        onSignUp={handleEmailSignUp}
+        onResetPassword={handleResetPassword}
         signingIn={signingIn}
         authError={authError}
+        authNotice={authNotice}
         darkMode={darkMode}
         onToggleDark={() => setDarkMode((d) => !d)}
       />
+    );
+  }
+
+  if (!user.emailVerified) {
+    return (
+      <div className="min-h-screen bg-[#F5F7FA] dark:bg-[#05070C] text-slate-900 dark:text-slate-100 flex items-center justify-center p-6 bg-architectural-grid">
+        <div className="w-full max-w-md bg-white dark:bg-[#0A0E17] border border-slate-200 dark:border-slate-800 rounded-lg p-6 space-y-4">
+          <h1 className="text-xl font-bold font-display">Verify your email</h1>
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            We sent a verification link to <span className="font-semibold">{user.email}</span>. Open it, then
+            come back and continue. Check spam if you don&apos;t see it.
+          </p>
+          {authError && <div role="alert" className="text-sm text-red-600 dark:text-red-400">{authError}</div>}
+          {authNotice && <div role="status" className="text-sm text-emerald-600 dark:text-emerald-400">{authNotice}</div>}
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleCheckVerified}
+              disabled={verifyBusy}
+              className="px-4 py-2 text-sm font-semibold rounded-md bg-sky-600 dark:bg-sky-500 text-white dark:text-slate-950 disabled:opacity-60 cursor-pointer"
+            >
+              I&apos;ve verified
+            </button>
+            <button
+              type="button"
+              onClick={handleResendVerification}
+              disabled={verifyBusy}
+              className="px-4 py-2 text-sm font-semibold rounded-md border border-slate-300 dark:border-slate-700 disabled:opacity-60 cursor-pointer"
+            >
+              Resend email
+            </button>
+            <button
+              type="button"
+              onClick={signOutUser}
+              className="px-4 py-2 text-sm text-slate-600 dark:text-slate-400 hover:underline cursor-pointer"
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </div>
     );
   }
 

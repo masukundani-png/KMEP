@@ -1,22 +1,46 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ArrowRight, BarChart3, CalendarRange, Kanban, Layers, Moon, Sun } from 'lucide-react';
 import { BrandMark, CornerReticles } from './BrandMark';
+import { SignInPage } from './SignInPage';
 
 interface AuthLandingProps {
-  onSignIn: () => void;
+  onSignIn: (email: string, password: string) => void;
+  onSignUp: (displayName: string, email: string, password: string) => void;
+  onResetPassword: (email: string) => void;
   signingIn: boolean;
   authError: string | null;
+  authNotice: string | null;
   darkMode: boolean;
   onToggleDark: () => void;
 }
 
 export function AuthLanding({
   onSignIn,
+  onSignUp,
+  onResetPassword,
+  authNotice,
   signingIn,
   authError,
   darkMode,
   onToggleDark,
 }: AuthLandingProps) {
+  const [view, setView] = useState<'landing' | 'signin' | 'signup'>('landing');
+
+  if (view !== 'landing') {
+    return (
+      <SignInPage
+        initialMode={view}
+        onSignIn={onSignIn}
+        onSignUp={onSignUp}
+        onResetPassword={onResetPassword}
+        onBack={() => setView('landing')}
+        signingIn={signingIn}
+        authError={authError}
+        authNotice={authNotice}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#F5F7FA] dark:bg-[#05070C] text-slate-900 dark:text-slate-100 flex flex-col bg-architectural-grid">
       {/* Top Bar Contract: 3 zones separated by gap-8 */}
@@ -52,11 +76,10 @@ export function AuthLanding({
             </button>
             <button
               type="button"
-              onClick={onSignIn}
-              disabled={signingIn}
-              className="px-4 py-2 text-xs font-semibold rounded-md bg-sky-600 dark:bg-sky-500 text-white dark:text-slate-950 hover:bg-sky-700 dark:hover:bg-sky-400 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => setView('signin')}
+              className="px-4 py-2 text-xs font-semibold rounded-md bg-sky-600 dark:bg-sky-500 text-white dark:text-slate-950 hover:bg-sky-700 dark:hover:bg-sky-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {signingIn ? 'Signing in...' : 'Sign in with Google'}
+              Sign in
             </button>
           </div>
         </div>
@@ -80,21 +103,21 @@ export function AuthLanding({
                 KME Projects unites Kanban execution boards, sortable task grids, Gantt timelines, sprint cycles, and live team workload telemetry inside a unified real-time command surface.
               </p>
 
-              {authError && (
-                <div className="p-3 rounded-md border border-red-300 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 text-sm text-red-700 dark:text-red-300">
-                  {authError}
-                </div>
-              )}
-
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 <button
                   type="button"
-                  onClick={onSignIn}
-                  disabled={signingIn}
-                  className="inline-flex items-center gap-2.5 px-6 py-3 rounded-md bg-sky-600 dark:bg-sky-500 text-white dark:text-slate-950 text-sm font-semibold hover:bg-sky-700 dark:hover:bg-sky-400 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  onClick={() => setView('signin')}
+                  className="inline-flex items-center gap-2.5 px-6 py-3 rounded-md bg-sky-600 dark:bg-sky-500 text-white dark:text-slate-950 text-sm font-semibold hover:bg-sky-700 dark:hover:bg-sky-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <span>{signingIn ? 'Connecting to Google...' : 'Continue with Google'}</span>
+                  <span>Sign in</span>
                   <ArrowRight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setView('signup')}
+                  className="px-6 py-3 rounded-md border border-slate-300 dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Create account
                 </button>
               </div>
             </div>
