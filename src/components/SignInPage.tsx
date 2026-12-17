@@ -6,6 +6,7 @@ interface SignInPageProps {
   onSignUp: (displayName: string, email: string, password: string) => void;
   onResetPassword: (email: string) => void;
   onTryDemo: () => void;
+  liveMode?: boolean;
   onBack: () => void;
   signingIn: boolean;
   authError: string | null;
@@ -22,6 +23,7 @@ export function SignInPage({
   onSignUp,
   onResetPassword,
   onTryDemo,
+  liveMode = false,
   onBack,
   signingIn,
   authError,
@@ -89,10 +91,12 @@ export function SignInPage({
           </button>
         </form>
 
+        {!liveMode && (
         <p className="mt-4 text-center text-xs text-slate-500 dark:text-slate-400">
           KME demo account (works in every KME app): <span className="font-mono">owner@kme.app</span> /{' '}
           <span className="font-mono">demo1234</span>
         </p>
+        )}
 
         <div className="mt-6 flex flex-col items-center gap-2 text-xs font-mono">
           {mode === 'signin' && (
@@ -100,12 +104,12 @@ export function SignInPage({
               Forgot password?
             </button>
           )}
-          <button type="button" onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')} className="text-slate-500 dark:text-slate-400 underline cursor-pointer">
+          {!liveMode && <button type="button" onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')} className="text-slate-500 dark:text-slate-400 underline cursor-pointer">
             {mode === 'signin' ? 'Need an account? Create one' : 'Already have an account? Sign in'}
-          </button>
-          <button type="button" onClick={onTryDemo} className="text-slate-500 dark:text-slate-400 underline cursor-pointer">
+          </button>}
+          {!liveMode && <button type="button" onClick={onTryDemo} className="text-slate-500 dark:text-slate-400 underline cursor-pointer">
             Try the demo (no sign-in)
-          </button>
+          </button>}
           <button type="button" onClick={onBack} className="text-slate-400 dark:text-slate-500 hover:underline cursor-pointer">
             ← Back to home
           </button>

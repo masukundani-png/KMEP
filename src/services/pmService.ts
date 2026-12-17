@@ -1,12 +1,16 @@
 // Dispatches every data call to Firestore, or to the in-memory store while in demo mode.
 import * as real from './firestoreService';
 import * as demo from './demoService';
+import * as live from './supabaseService';
 import { isDemo } from './demoMode';
+import { liveMode } from '../lib/supabase';
 
 type AnyFn = (...args: never[]) => unknown;
 const pick = <K extends keyof typeof real>(name: K): (typeof real)[K] =>
   ((...args: unknown[]) => {
-    const impl = (isDemo() ? (demo as Record<string, unknown>)[name] : undefined) ?? real[name];
+    // Demo (browser only) wins while it is on; otherwise Supabase when configured, else the original Firebase service.
+    const impl = (isDemo() ? (demo as Record<string, unknown>)[name] : undefined)
+      ?? (liveMode ? (live as Record<string, unknown>)[name] : undefined) ?? real[name];
     return (impl as (...a: unknown[]) => unknown)(...args);
   }) as unknown as (typeof real)[K];
 void (null as unknown as AnyFn);
