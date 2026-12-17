@@ -29,7 +29,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 ]
 
 export interface SuiteApp {
-  key: 'crm' | 'projects' | 'hr' | 'bi' | 'books'
+  key: 'crm' | 'projects' | 'hr' | 'bi' | 'books' | 'inventory'
   name: string
   short: string
   href: string
@@ -39,11 +39,12 @@ export const SUITE_APPS: SuiteApp[] = [
   { key: 'crm', name: 'CRM', short: 'Sales and customers', href: '/CRM/' },
   { key: 'projects', name: 'KME Projects', short: 'Projects and tasks', href: '/KMEP/' },
   { key: 'hr', name: 'KME HR', short: 'People and leave', href: '/peopleman-hr/' },
+  { key: 'inventory', name: 'KME Inventory', short: 'Stock and loans', href: '/laptop-loans/' },
   { key: 'books', name: 'Accounting', short: 'Income, tax and books', href: '/salary-expense-calculator/' },
   { key: 'bi', name: 'KME BI', short: 'Executive intelligence', href: '/KMEBI/' },
 ]
 
-export type Domain = 'crm' | 'projects' | 'hr' | 'books'
+export type Domain = 'crm' | 'projects' | 'hr' | 'books' | 'inventory'
 
 export interface Envelope<T> {
   data: T
@@ -203,4 +204,22 @@ export interface BooksShare {
   expenses: number
   tax: number
   netSurplus: number
+}
+
+export interface SharedStockItem {
+  id: string
+  sku: string
+  name: string
+  category: string
+  warehouse: string
+  onHand: number
+  /** Units currently out on loan or otherwise held back. */
+  reserved: number
+  reorderPoint: number
+  unitCost: number
+  /** Units on open purchase orders. */
+  incomingPoUnits: number
+}
+export interface InventoryShare {
+  items: SharedStockItem[]
 }
