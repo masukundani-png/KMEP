@@ -28,6 +28,7 @@ import {
   signUpWithEmail,
 } from './lib/firebase';
 import { demoUser, DEMO_UID, isDemo, setDemo } from './services/demoMode';
+import { DEMO_ACCOUNTS, getUser as getSuiteUser, onSessionChange as onSuiteChange, signIn as suiteSignIn, signInDemo, signOut as suiteSignOut } from './lib/kmeSuite';
 import { resetDemoData } from './services/demoService';
 import {
   createProject,
@@ -243,10 +244,21 @@ function WorkspaceApp() {
     }
   };
 
-  const handleEmailSignIn = (email: string, password: string) =>
-    runAuth(async () => {
+  const handleEmailSignIn = (email: string, password: string) => {
+    // KME suite demo accounts sign in to every KME app; anything else goes to Firebase.
+    const isSuiteAccount = DEMO_ACCOUNTS.some((a) => a.email === email.trim().toLowerCase());
+    if (isSuiteAccount) {
+      if (suiteSignIn(email, password)) {
+        setAuthError(null);
+        return handleTryDemo(false);
+      }
+      setAuthError('That email and password do not match a demo account.');
+      return Promise.resolve();
+    }
+    return runAuth(async () => {
       await signInWithEmail(email, password);
     });
+  };
 
   const handleEmailSignUp = (name: string, email: string, password: string) =>
     runAuth(async () => {
@@ -296,7 +308,9 @@ function WorkspaceApp() {
     }
   };
 
-  const handleTryDemo = async () => {
+  const handleTryDemo = async (startSuiteSession = true) => {
+    if (startSuiteSession && !getSuiteUser()) signInDemo();
+    const suiteName = getSuiteUser()?.name ?? 'Demo User';
     resetDemoData();
     setDemo(true);
     setProjectRefs([]);
@@ -305,7 +319,7 @@ function WorkspaceApp() {
     setUser(demoUser);
     setAuthReady(true);
     try {
-      const projId = await createSampleWorkspace(DEMO_UID, demoUser.displayName ?? 'Demo User', undefined);
+      const projId = await createSampleWorkspace(DEMO_UID, suiteName, undefined);
       setActiveProjectId(projId);
       setGlobalMode('project');
       setProjectView('board');
@@ -315,6 +329,7 @@ function WorkspaceApp() {
   };
 
   const handleSignOut = async () => {
+    suiteSignOut();
     if (isDemo()) {
       setDemo(false);
       resetDemoData();
@@ -326,6 +341,24 @@ function WorkspaceApp() {
     }
     await signOutUser();
   };
+
+  // One sign-in across KME apps: join an existing suite session, and leave when it ends elsewhere.
+  useEffect(() => {
+    if (getSuiteUser() && !isDemo()) void handleTryDemo(false);
+    return onSuiteChange(() => {
+      if (!getSuiteUser() && isDemo()) {
+        setDemo(false);
+        resetDemoData();
+        setProjectRefs([]);
+        setRefsLoaded(false);
+        setActiveProjectId(null);
+        setUser(null);
+      } else if (getSuiteUser() && !isDemo()) {
+        void handleTryDemo(false);
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleCreateSample = async () => {
     if (!user) return;
@@ -358,7 +391,7 @@ function WorkspaceApp() {
         onSignIn={handleEmailSignIn}
         onSignUp={handleEmailSignUp}
         onResetPassword={handleResetPassword}
-        onTryDemo={handleTryDemo}
+        onTryDemo={() => handleTryDemo()}
         signingIn={signingIn}
         authError={authError}
         authNotice={authNotice}

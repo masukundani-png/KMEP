@@ -21,6 +21,7 @@ import type {
   UserProjectRef,
 } from '../types/pm';
 import { DEMO_UID } from './demoMode';
+import { publish, type ProjectsShare } from '../lib/kmeSuite';
 
 type Unsub = () => void;
 type Listener = () => void;
@@ -39,7 +40,42 @@ const state = {
 };
 
 const listeners = new Set<Listener>();
-const notify = () => listeners.forEach((l) => l());
+const notify = () => {
+  listeners.forEach((l) => l());
+  shareProjects();
+};
+
+/** Publishes a project summary so KME BI and other KME apps can use it (demo data only). */
+function shareProjects(): void {
+  if (!state.projects.length) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const share: ProjectsShare = {
+    items: state.projects.map((p) => {
+      const tasks = state.tasks.filter((t) => t.projectId === p.id);
+      const done = tasks.filter((t) => t.status === 'done').length;
+      const overdue = tasks.filter((t) => t.status !== 'done' && t.dueDate && t.dueDate < today).length;
+      return {
+        id: p.id,
+        code: p.key,
+        name: p.name,
+        manager: state.profile?.displayName ?? 'Project lead',
+        progressPct: tasks.length ? Math.round((done / tasks.length) * 100) : 0,
+        taskCount: tasks.length,
+        doneCount: done,
+        points: tasks.reduce((n, t) => n + (t.points || 0), 0),
+        donePoints: tasks.filter((t) => t.status === 'done').reduce((n, t) => n + (t.points || 0), 0),
+        nextTask:
+          tasks
+            .filter((t) => t.status !== 'done')
+            .sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'))[0]?.title ?? 'All tasks complete',
+        teamSize: state.members.filter((m) => m.projectId === p.id).length || 1,
+        status: overdue >= 2 ? 'critical' : overdue === 1 ? 'warning' : 'nominal',
+        dueDate: p.targetDate ?? '',
+      };
+    }),
+  };
+  publish('projects', share, 'KME Projects');
+}
 const watch = (compute: () => void): Unsub => {
   listeners.add(compute);
   compute();
