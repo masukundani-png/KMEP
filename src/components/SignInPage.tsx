@@ -89,6 +89,11 @@ export function SignInPage({
           </button>
         </form>
 
+        <p className="mt-4 text-center text-xs text-slate-500 dark:text-slate-400">
+          KME demo account (works in every KME app): <span className="font-mono">owner@kme.app</span> /{' '}
+          <span className="font-mono">demo1234</span>
+        </p>
+
         <div className="mt-6 flex flex-col items-center gap-2 text-xs font-mono">
           {mode === 'signin' && (
             <button type="button" onClick={() => onResetPassword(email)} className="text-slate-500 dark:text-slate-400 underline cursor-pointer">
