@@ -10,6 +10,7 @@ import {
 } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { liveMode } from './supabase';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -77,7 +78,8 @@ export async function testConnection(): Promise<void> {
   }
 }
 
-testConnection();
+// In live (Supabase) mode nothing should talk to Firebase.
+if (!liveMode) testConnection();
 
 export async function signInWithEmail(email: string, password: string) {
   return signInWithEmailAndPassword(auth, email.trim(), password);

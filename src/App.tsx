@@ -28,6 +28,8 @@ import {
   signUpWithEmail,
 } from './lib/firebase';
 import { demoUser, DEMO_UID, isDemo, setDemo } from './services/demoMode';
+import { liveMode } from './lib/supabase';
+import { getLiveUser, isLiveReady, onLiveChange, resetPasswordLive, signInLive, signOutLive } from './lib/liveAuth';
 import { DEMO_ACCOUNTS, getUser as getSuiteUser, onSessionChange as onSuiteChange, signIn as suiteSignIn, signInDemo, signOut as suiteSignOut } from './lib/kmeSuite';
 import { resetDemoData } from './services/demoService';
 import {
@@ -95,6 +97,12 @@ function WorkspaceApp() {
   }, [darkMode]);
 
   useEffect(() => {
+    // Live mode: Supabase sign-in shared across the KME suite. Firebase is not used at all.
+    if (liveMode) {
+      const sync = () => { setUser(getLiveUser()); setAuthReady(isLiveReady()); };
+      sync();
+      return onLiveChange(sync);
+    }
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
       if (isDemo()) return; // demo session is independent of Firebase auth
       setUser(nextUser);
@@ -245,6 +253,12 @@ function WorkspaceApp() {
   };
 
   const handleEmailSignIn = (email: string, password: string) => {
+    if (liveMode) {
+      return runAuth(async () => {
+        const err = await signInLive(email, password);
+        if (err) throw new Error(err);
+      });
+    }
     // KME suite demo accounts sign in to every KME app; anything else goes to Firebase.
     const isSuiteAccount = DEMO_ACCOUNTS.some((a) => a.email === email.trim().toLowerCase());
     if (isSuiteAccount) {
@@ -262,13 +276,15 @@ function WorkspaceApp() {
 
   const handleEmailSignUp = (name: string, email: string, password: string) =>
     runAuth(async () => {
+      if (liveMode) throw new Error('Accounts are created by the Owner of the KME suite. Ask them to add you.');
       await signUpWithEmail(name, email, password);
     });
 
   const handleResetPassword = (email: string) =>
     runAuth(async () => {
       if (!email.trim()) throw new Error('Enter your email above first.');
-      await resetPassword(email);
+      if (liveMode) await resetPasswordLive(email);
+      else await resetPassword(email);
       setAuthNotice('Password reset email sent. Check your inbox.');
     });
 
@@ -329,6 +345,13 @@ function WorkspaceApp() {
   };
 
   const handleSignOut = async () => {
+    if (liveMode) {
+      await signOutLive();
+      setProjectRefs([]);
+      setRefsLoaded(false);
+      setActiveProjectId(null);
+      return;
+    }
     suiteSignOut();
     if (isDemo()) {
       setDemo(false);
@@ -344,6 +367,7 @@ function WorkspaceApp() {
 
   // One sign-in across KME apps: join an existing suite session, and leave when it ends elsewhere.
   useEffect(() => {
+    if (liveMode) return; // live mode has its own shared sign-in (Supabase Auth)
     if (getSuiteUser() && !isDemo()) void handleTryDemo(false);
     return onSuiteChange(() => {
       if (!getSuiteUser() && isDemo()) {
@@ -392,6 +416,7 @@ function WorkspaceApp() {
         onSignUp={handleEmailSignUp}
         onResetPassword={handleResetPassword}
         onTryDemo={() => handleTryDemo()}
+        liveMode={liveMode}
         signingIn={signingIn}
         authError={authError}
         authNotice={authNotice}
@@ -431,7 +456,7 @@ function WorkspaceApp() {
             </button>
             <button
               type="button"
-              onClick={signOutUser}
+              onClick={handleSignOut}
               className="px-4 py-2 text-sm text-slate-600 dark:text-slate-400 hover:underline cursor-pointer"
             >
               Sign out

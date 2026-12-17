@@ -8,6 +8,8 @@ interface AuthLandingProps {
   onSignUp: (displayName: string, email: string, password: string) => void;
   onResetPassword: (email: string) => void;
   onTryDemo: () => void;
+  /** Real accounts only: no demo and no self sign-up. */
+  liveMode?: boolean;
   signingIn: boolean;
   authError: string | null;
   authNotice: string | null;
@@ -20,6 +22,7 @@ export function AuthLanding({
   onSignUp,
   onResetPassword,
   onTryDemo,
+  liveMode = false,
   authNotice,
   signingIn,
   authError,
@@ -36,6 +39,7 @@ export function AuthLanding({
         onSignUp={onSignUp}
         onResetPassword={onResetPassword}
         onTryDemo={onTryDemo}
+        liveMode={liveMode}
         onBack={() => setView('landing')}
         signingIn={signingIn}
         authError={authError}
@@ -115,6 +119,7 @@ export function AuthLanding({
                   <span>Sign in</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
+                {!liveMode && (
                 <button
                   type="button"
                   onClick={() => setView('signup')}
@@ -122,7 +127,9 @@ export function AuthLanding({
                 >
                   Create account
                 </button>
+                )}
               </div>
+              {!liveMode && (
               <div>
                 <button
                   type="button"
@@ -132,6 +139,7 @@ export function AuthLanding({
                   Try the demo (no sign-in required)
                 </button>
               </div>
+              )}
             </div>
 
             {/* Architectural Command Module Preview */}
